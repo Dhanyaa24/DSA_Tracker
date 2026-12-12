@@ -203,7 +203,7 @@ details.more summary{cursor:pointer;font:14px var(--mono);margin-top:10px}
   <div class="stage">
     <header class="topbar">
       <label class="tsearch"><span class="sbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="q" type="search" placeholder="Search title or topic" aria-label="Search problems" autocomplete="off"></span></label>
-      <div class="prof"><div class="avatar" aria-hidden="true">D</div><div><b>Dhanya</b><span id="prof-s"></span></div></div>
+      <div class="prof"><div class="avatar" id="avatar" aria-hidden="true">Y</div><div><b id="prof-n">You</b><span id="prof-s"></span></div></div>
       <button class="bell" id="bell" type="button" aria-label="Problems due today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 17V11a6 6 0 1112 0v6l2 2H4z"/><path d="M10 21a2 2 0 004 0"/></svg><i id="bell-n" hidden>0</i></button>
     </header>
 
@@ -267,6 +267,8 @@ details.more summary{cursor:pointer;font:14px var(--mono);margin-top:10px}
 
       <!-- Settings -->
       <section class="view" id="v-settings" hidden>
+        <h2>Profile</h2>
+        <div class="box"><div class="set-row"><label for="s-name">Your name</label><input class="wide" id="s-name" type="text" maxlength="30" autocomplete="off"></div></div>
         <h2>Revision gaps</h2>
         <div class="box" id="set-card">
           <div class="set-row"><label for="s-shaky">Shaky comes back after</label><input id="s-shaky" type="number" min="1" max="60"><span class="sm">days</span></div>
@@ -543,6 +545,7 @@ function guessCfg(){
 function renderSettings(){
   ['shaky','okay','solid'].forEach(function(k){var e=$('s-'+k);if(document.activeElement!==e)e.value=state.settings[k];});
   if(document.activeElement!==$('s-remind'))$('s-remind').value=state.settings.remind||'09:00';
+  if(document.activeElement!==$('s-name')){var sn='';try{sn=localStorage.getItem('revise-name-v1')||'';}catch(e){}$('s-name').value=sn;}
   var c=sync.cfg||guessCfg();
   if(document.activeElement.id!=='g-owner')$('g-owner').value=c.owner;
   if(document.activeElement.id!=='g-repo')$('g-repo').value=c.repo;
@@ -575,6 +578,7 @@ function updateTopics(){
   var tp={};state.problems.forEach(function(p){if(p.topic)tp[p.topic]=1;});
   $('topics').innerHTML=Object.keys(tp).sort().map(function(k){return '<option value="'+esc(k)+'">';}).join('');
 }
+function getName(){try{return (localStorage.getItem('revise-name-v1')||'').trim()||'You';}catch(e){return 'You';}}
 function renderDock(){
   var t=today(),due=dueList(),doneN=state.problems.filter(function(p){return p.rv===t;}).length,total=due.length+doneN,s=streakInfo(),nx=due[0];
   $('dock-t').textContent=nx?nx.name:(total?'All done for today':'Nothing due yet');
@@ -584,6 +588,7 @@ function renderDock(){
   $('dock-streak').textContent=s.cur+' day streak';
   var o=$('dock-open');o.hidden=!nx;if(nx)o.href=hrefFor(nx);
   $('prof-s').textContent=s.cur+' day streak';
+  var nm=getName();$('prof-n').textContent=nm;$('avatar').textContent=nm.charAt(0).toUpperCase();
   var b=$('bell-n');b.textContent=due.length;b.hidden=!due.length;
   document.title=(due.length?'('+due.length+') ':'')+'Revise';
 }
@@ -705,6 +710,7 @@ $('feed-copy').addEventListener('click',function(){
   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(function(){toast('Link copied.');},function(){toast('Select the link and copy it.');});
   else toast('Select the link and copy it.');
 });
+$('s-name').addEventListener('input',function(e){try{localStorage.setItem('revise-name-v1',e.target.value.trim().slice(0,30));}catch(x){}renderDock();});
 $('s-remind').addEventListener('change',function(e){
   if(!/^\d{2}:\d{2}$/.test(e.target.value))return;
   state.settings.remind=e.target.value;state.su=Date.now();persist();
